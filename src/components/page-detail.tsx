@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScoreBadge } from '@/components/score-badge';
 import type { PageResult } from '@/hooks/use-analysis';
 import {
-  CATEGORY_LABEL, METRIC_DEFS, ORIGIN_LABEL, RATING_CLASS, fmtSaving, metricRating, pagePath, psiLink, resourceOrigin,
+  AGENTIC_NOTE, CATEGORY_LABEL, METRIC_DEFS, ORIGIN_LABEL, RATING_CLASS, fmtSaving, metricRating, pagePath, psiLink, resourceOrigin, scoreText,
 } from '@/lib/format';
 import { fixText, isServerIssue } from '@/lib/issues-dict';
 import { CATEGORIES, type CategoryId, type Issue, type PsiSummary, type Strategy } from '@/lib/types';
@@ -83,13 +83,14 @@ function StrategyPanel({ s }: { s: PsiSummary }) {
   const issues = s.issues.filter((i) => i.category === cat);
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {CATEGORIES.map((c) => (
           <button
             key={c} type="button" onClick={() => setCat(c)} aria-pressed={cat === c}
+            title={c === 'agentic-browsing' ? AGENTIC_NOTE : undefined}
             className={cn('rounded-lg border p-2.5 text-left transition-colors hover:bg-muted/50', cat === c && 'border-foreground/40 bg-muted/60')}
           >
-            <ScoreBadge score={s.scores[c]} className="px-2 py-1 text-base" />
+            <ScoreBadge score={s.scores[c]} label={scoreText(s, c)} className="px-2 py-1 text-base" />
             <div className="mt-1.5 text-xs text-muted-foreground">{CATEGORY_LABEL[c]}</div>
             <div className="text-xs">{s.issues.filter((i) => i.category === c).length} problemas</div>
           </button>
@@ -126,6 +127,14 @@ function StrategyPanel({ s }: { s: PsiSummary }) {
 
       <div>
         <h3 className="mb-1 text-sm font-semibold">{CATEGORY_LABEL[cat]}: {issues.length ? 'qué corregir' : 'todo en orden'}</h3>
+        {cat === 'agentic-browsing' && (
+          <p className="mb-2 text-xs text-muted-foreground">
+            {s.agentic === undefined
+              ? 'Este análisis es anterior a la categoría Agentes IA: vuelve a analizar la página para verla. '
+              : s.agentic?.total ? `${s.agentic.passed} de ${s.agentic.total} revisiones aprobadas. ` : ''}
+            {AGENTIC_NOTE}
+          </p>
+        )}
         {issues.length ? (
           <Accordion multiple>
             {issues.map((i, idx) => <IssueItem key={`${i.id}-${idx}`} issue={i} index={idx} />)}

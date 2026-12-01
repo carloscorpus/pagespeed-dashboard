@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones según [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Añadido
+- **Agentes IA** (categoría "Agentic Browsing" de PageSpeed / Lighthouse 13.3+, experimental):
+  - Se pide a la API junto con las otras 4 categorías y se muestra como aprobados/total ("4/6"), igual que PageSpeed. Internamente se guarda el % aprobado para ordenar, colorear y graficar.
+  - Revisiones: árbol de accesibilidad para agentes, `llms.txt`, manifiesto ARD (`/.well-known/ard.json`), esquemas WebMCP y CLS. Los formularios sin anotaciones WebMCP se muestran como aviso (no cuentan).
+  - Columna en la tabla, pestaña en el detalle, tarjeta en el Resumen, filtro en Problemas globales, columna en el Excel y sección en el skill, con correcciones en español.
+  - No entra en el puntaje general, que sigue siendo el promedio de las 4 categorías de Lighthouse.
+  - Los análisis guardados antes de este cambio muestran "—" en Agentes IA hasta que se vuelvan a analizar.
+
 ## [1.0.0] - 2026-10-03
 
 Primera versión.

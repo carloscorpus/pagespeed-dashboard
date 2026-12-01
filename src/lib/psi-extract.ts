@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- el JSON de Lighthouse no tiene tipos estables */
 import { ISSUES } from './issues-dict';
-import { CATEGORIES, type CategoryId, type Issue, type LcpElement, type PsiSummary, type Resource, type Strategy } from './types';
+import { CATEGORIES, type AgenticFraction, type CategoryId, type Issue, type LcpElement, type PsiSummary, type Resource, type Strategy } from './types';
 
 type Audits = Record<string, any>;
 
@@ -39,6 +39,17 @@ function collectAffected(items: any, host: string, out: string[] = []): string[]
   if (!items || out.length >= 40) return out;
   if (Array.isArray(items)) { items.forEach((i) => collectAffected(i, host, out)); return out; }
   if (typeof items !== 'object') return out;
+  // Listas con secciones (agent-accessibility-tree): la tabla viene dentro de `value`.
+  if (items.type === 'list-section' && items.value) return collectAffected(items.value.items, host, out);
+  // Audits de Agentes IA: el texto del problema viene en `issue`/`message` y el elemento en `element`.
+  const el = items.element?.type === 'node' ? items.element : null;
+  const node = items.node || el;
+  const text = items.issue || items.message || (node && typeof items.description === 'string' ? items.description : null);
+  if (typeof text === 'string') {
+    const where = node ? (node.selector || node.nodeLabel || node.snippet) : (typeof items.element === 'string' ? items.element : null);
+    out.push((where ? `${text} — ${where}` : text).slice(0, 200));
+    return out;
+  }
   const name =
     items.node?.selector || items.node?.nodeLabel || items.node?.snippet ||
     (items.url ? resName(items.url, host) : null) ||
@@ -75,6 +86,11 @@ function otherIssue(id: string, au: any, category: CategoryId, weight: number, h
   const meta = ISSUES[id];
   const resources = [...new Set(collectAffected(au.details?.items, host))]
     .slice(0, 40).map((name) => ({ name, ms: 0, bytes: 0, size: 0 }));
+  // llms.txt/ARD sin tabla: el motivo viene en `explanation` o `displayValue` (p. ej. "Failed with HTTP status 500").
+  const why = au.explanation || au.displayValue;
+  if (category === 'agentic-browsing' && !resources.length && typeof why === 'string') {
+    resources.push({ name: why.slice(0, 200), ms: 0, bytes: 0, size: 0 });
+  }
   return {
     id, category,
     name: meta?.n || au.title,
@@ -96,6 +112,22 @@ function extractLcp(a: Audits): LcpElement | null {
   return { text: node.selector || node.nodeLabel || node.snippet || '', flags };
 }
 
+/**
+ * Aprobados/total como lo muestra PageSpeed (ReportUtils.calculateCategoryFraction de Lighthouse):
+ * no cuentan los audits ocultos, manuales, N/A ni informativos; aprueba con score ≥ 0.9.
+ */
+function agenticFraction(refs: any[], a: Audits): AgenticFraction {
+  let passed = 0, total = 0;
+  for (const ref of refs) {
+    const au = a[ref.id];
+    if (!au || ref.group === 'hidden') continue;
+    if (['manual', 'notApplicable', 'informative', 'error'].includes(au.scoreDisplayMode)) continue;
+    total++;
+    if (au.score != null && au.score >= 0.9) passed++;
+  }
+  return { passed, total };
+}
+
 /** Convierte lighthouseResult en un resumen compacto (los JSON completos pesan cientos de KB). */
 export function summarize(lh: any, url: string, strategy: Strategy): PsiSummary {
   const a: Audits = lh.audits;
@@ -104,12 +136,28 @@ export function summarize(lh: any, url: string, strategy: Strategy): PsiSummary 
 
   const scores = {} as Record<CategoryId, number | null>;
   const issues: Issue[] = [];
+  let agentic: AgenticFraction | null = null;
   for (const cat of CATEGORIES) {
     const c = lh.categories?.[cat];
     scores[cat] = c?.score == null ? null : Math.round(c.score * 100);
+    if (cat === 'agentic-browsing') {
+      agentic = c ? agenticFraction(c.auditRefs || [], a) : null;
+      scores[cat] = agentic?.total ? Math.round((agentic.passed / agentic.total) * 100) : null;
+      const cov = a['webmcp-form-coverage'];
+      if (c && cov?.details?.items?.length) issues.push(otherIssue('webmcp-form-coverage', cov, cat, 0, host));
+    }
     for (const ref of c?.auditRefs || []) {
       const au = a[ref.id];
       if (!au || SKIP_AUDITS.has(ref.id)) continue;
+      // CLS también está en Agentes IA: se corrige en Rendimiento (métrica e insights); aquí solo un aviso
+      // para que el "x/y" no tenga un fallo sin explicar.
+      if (cat === 'agentic-browsing' && ref.id === 'cumulative-layout-shift') {
+        if (au.score != null && au.score < 0.9) {
+          const cls = typeof au.displayValue === 'string' ? au.displayValue : String(au.numericValue ?? '');
+          issues.push({ ...otherIssue('agentic-cls', au, cat, ref.weight ?? 0, host), resources: [{ name: `CLS ${cls}`, ms: 0, bytes: 0, size: 0 }] });
+        }
+        continue;
+      }
       if (au.score == null || au.score >= (cat === 'performance' ? 0.9 : 1)) continue;
       if (NOT_FAILING_MODES.has(au.scoreDisplayMode)) continue;
       const issue = cat === 'performance' ? perfIssue(ref.id, au, host) : otherIssue(ref.id, au, cat, ref.weight ?? 0, host);
@@ -135,6 +183,7 @@ export function summarize(lh: any, url: string, strategy: Strategy): PsiSummary 
     },
     ttfb: num('server-response-time') ?? a['document-latency-insight']?.details?.debugData?.serverResponseTime ?? null,
     lcpEl,
+    agentic,
     issues,
   };
 }

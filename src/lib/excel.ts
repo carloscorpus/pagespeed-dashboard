@@ -2,7 +2,9 @@ import type { Workbook, Worksheet, Cell, Fill } from 'exceljs';
 import type { PageResult } from '@/hooks/use-analysis';
 import { avgScore, buildGlobal, distribution, type Agg, type GlobalRow } from './aggregate';
 import {
+    AGENTIC_NOTE,
     CATEGORY_LABEL,
+    scoreText,
     METRIC_DEFS,
     ORIGIN_LABEL,
     fmtKB,
@@ -67,6 +69,8 @@ interface Col {
     fmt: string;
     get: (s: PsiSummary) => number | null;
     rate: (v: number) => Rating;
+    /** Texto a mostrar en vez del número (Agentes IA: "4/6"); el color sigue saliendo de `get`. */
+    text?: (s: PsiSummary) => string | null;
 }
 // Mismo orden de métricas que el script: LCP, TBT, CLS, FCP, Speed Index.
 const METRIC_COLS = ['lcp', 'tbt', 'cls', 'fcp', 'si'].map(
@@ -74,10 +78,11 @@ const METRIC_COLS = ['lcp', 'tbt', 'cls', 'fcp', 'si'].map(
 );
 const RESULT_COLS: Col[] = [
     ...CATEGORIES.map<Col>((c) => ({
-        label: CATEGORY_LABEL[c],
+        label: c === 'agentic-browsing' ? `${CATEGORY_LABEL[c]} (aprobados)` : CATEGORY_LABEL[c],
         fmt: '0',
-        get: (s) => s.scores[c],
+        get: (s) => s.scores[c] ?? null,
         rate: scoreRating,
+        text: c === 'agentic-browsing' ? (s) => scoreText(s, c) : undefined,
     })),
     ...METRIC_COLS.map<Col>((m) => {
         const seconds = m.key === 'lcp' || m.key === 'fcp' || m.key === 'si';
@@ -152,7 +157,7 @@ function sheetResultados(wb: Workbook, urls: string[], results: Results) {
                     cell.value = sum ? '—' : 'Error';
                     cell.font = GREY;
                 } else {
-                    cell.value = v;
+                    cell.value = (col.text && sum && col.text(sum)) || v;
                     cell.numFmt = col.fmt;
                     paint(cell, col.rate(v), ci === 0);
                 }
@@ -242,7 +247,7 @@ function sheetResumen(
     ws.addRow(['Puntaje promedio']).font = { bold: true };
     for (const c of CATEGORIES) {
         const row = ws.addRow([
-            CATEGORY_LABEL[c],
+            c === 'agentic-browsing' ? `${CATEGORY_LABEL[c]} (% aprobado, no entra en el general)` : CATEGORY_LABEL[c],
             ...DEVICES.map((s) => avgScore(urls, results, s, c).avg ?? '—'),
         ]);
         center(row);
@@ -271,6 +276,7 @@ function sheetResumen(
     ws.addRow([
         'Datos de laboratorio de Google PageSpeed Insights. Los puntajes pueden variar unos puntos entre mediciones.',
     ]).font = { italic: true, color: { argb: 'FF6B7280' } };
+    ws.addRow([AGENTIC_NOTE]).font = { italic: true, color: { argb: 'FF6B7280' } };
 }
 
 // ── Hoja Problemas globales ──

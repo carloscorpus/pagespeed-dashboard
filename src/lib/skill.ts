@@ -1,6 +1,6 @@
 import type { PageResult } from '@/hooks/use-analysis';
 import {
-  CATEGORY_LABEL, METRIC_DEFS, ORIGIN_LABEL, fmtKB, isHashedBundle, pagePath, resourceOrigin, themePath,
+  CATEGORY_LABEL, METRIC_DEFS, scoreText, ORIGIN_LABEL, fmtKB, isHashedBundle, pagePath, resourceOrigin, themePath,
 } from './format';
 import { fixText, isServerIssue } from './issues-dict';
 import type { SampleInfo } from './sampling';
@@ -142,6 +142,7 @@ const VERIFY_CAT: Record<CategoryId, string> = {
   accessibility: 'Volver a medir: el audit deja de fallar en Accesibilidad y el puntaje sube.',
   'best-practices': 'Volver a medir: el audit deja de fallar en Prácticas recomendadas.',
   seo: 'Volver a medir: el audit deja de fallar en SEO.',
+  'agentic-browsing': 'Volver a medir: el audit deja de fallar (o queda como no aplicable) en Agentes IA. llms.txt y ARD son archivos del sitio: se corrigen una vez para todas las páginas.',
 };
 
 /** Nota por origen: qué hacer (o no hacer) con un recurso que no es código del proyecto. */
@@ -159,7 +160,7 @@ function resourceNote(name: string): string {
 }
 
 const scoreLine = (s: PsiSummary | undefined) =>
-  s ? CATEGORIES.map((c) => s.scores[c] ?? '–').join('·') : 'sin datos';
+  s ? CATEGORIES.map((c) => scoreText(s, c) ?? '–').join('·') : 'sin datos';
 
 function metricTable(sums: PsiSummary[]): string {
   const rows = METRIC_DEFS.map((m) => {
@@ -277,9 +278,9 @@ function groupFile(
   gs: Record<Strategy, GlobalSet>, meta: SkillMeta,
 ): { content: string; ownIssues: number } {
   const out: string[] = [`# ${title}`, '', intro, '', `Medición del ${meta.date}.`, ''];
-  out.push(`## Páginas (${pages.length})`, '', '| Página | Mobile (R·A·P·S) | Desktop (R·A·P·S) |', '|---|---|---|');
+  out.push(`## Páginas (${pages.length})`, '', '| Página | Mobile (R·A·P·S·IA) | Desktop (R·A·P·S·IA) |', '|---|---|---|');
   for (const u of pages) out.push(`| [${pagePath(u)}](${u}) | ${scoreLine(results[u]?.mobile)} | ${scoreLine(results[u]?.desktop)} |`);
-  out.push('', '_R = Rendimiento, A = Accesibilidad, P = Prácticas recomendadas, S = SEO._', '');
+  out.push('', '_R = Rendimiento, A = Accesibilidad, P = Prácticas recomendadas, S = SEO, IA = Agentes IA (aprobados/total, experimental)._', '');
   out.push('> Lo que se repite en casi todo el sitio está en [_global.md](_global.md): corrígelo antes. Aquí solo aparece lo propio de este grupo.', '');
 
   let own = 0;
@@ -380,7 +381,7 @@ export function generateSkill(allUrls: string[], results: Results, meta: SkillMe
   const skill = [
     '---',
     'name: pagespeed-fixes',
-    `description: Corrige en el código del proyecto los problemas de rendimiento, accesibilidad, prácticas recomendadas y SEO detectados por PageSpeed Insights en ${meta.host}. Úsalo cuando se pida aplicar las correcciones de PageSpeed, bajar el FCP/LCP o trabajar un grupo de páginas del sitio.`,
+    `description: Corrige en el código del proyecto los problemas de rendimiento, accesibilidad, prácticas recomendadas, SEO y agentes IA detectados por PageSpeed Insights en ${meta.host}. Úsalo cuando se pida aplicar las correcciones de PageSpeed, bajar el FCP/LCP o trabajar un grupo de páginas del sitio.`,
     '---',
     '',
     `# Correcciones de PageSpeed — ${meta.host}`,
@@ -390,8 +391,8 @@ export function generateSkill(allUrls: string[], results: Results, meta: SkillMe
       ? ['', `Las páginas repetitivas se analizaron **por muestra** (misma plantilla): ${meta.samples.map((g) => `${g.label} ${g.urls.length} de ${g.total}`).join(' · ')}. En esos grupos, corrige la plantilla.`]
       : []),
     '',
-    '| Puntaje promedio | Rendimiento | Accesibilidad | Prácticas | SEO |',
-    '|---|---|---|---|---|',
+    '| Puntaje promedio | Rendimiento | Accesibilidad | Prácticas | SEO | Agentes IA (% aprobado) |',
+    '|---|---|---|---|---|---|',
     `| Mobile | ${avgRow('mobile')} |`,
     `| Desktop | ${avgRow('desktop')} |`,
     '',
@@ -427,6 +428,7 @@ export function generateSkill(allUrls: string[], results: Results, meta: SkillMe
     '## Metas',
     '',
     '- Puntajes ≥ 90 en las 4 categorías (verde en PageSpeed).',
+    '- Agentes IA (experimental, no afecta al ranking): todas las revisiones aprobadas o no aplicables.',
     '- Mobile: FCP ≤ 1.8 s · LCP ≤ 2.5 s · TBT ≤ 200 ms · CLS ≤ 0.1 · TTFB ≤ 800 ms.',
     ...(noData.length ? ['', `## Páginas sin datos`, '', 'No se pudieron medir (reintentar en el dashboard):', ...noData.map((u) => `- ${u}`)] : []),
     '',

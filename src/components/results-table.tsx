@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/table';
 import { ScoreBadge } from '@/components/score-badge';
 import type { PageResult } from '@/hooks/use-analysis';
-import { CATEGORY_SHORT, CATEGORY_LABEL, pagePath } from '@/lib/format';
+import { AGENTIC_NOTE, CATEGORY_SHORT, CATEGORY_LABEL, pagePath, scoreText } from '@/lib/format';
 import { CATEGORIES, type CategoryId, type Strategy } from '@/lib/types';
 import type { SampleInfo } from '@/lib/sampling';
 
@@ -85,7 +85,7 @@ function Cell({
     running: boolean;
 }) {
     const sum = r?.[s];
-    if (sum) return <ScoreBadge score={sum.scores[c]} />;
+    if (sum) return <ScoreBadge score={sum.scores[c]} label={scoreText(sum, c)} />;
     if (r?.errors[s])
         return (
             <span className="text-xs font-medium text-red-600" title={r.errors[s]}>
@@ -157,7 +157,7 @@ export function ResultsTable({ urls, results, running, onOpen, sampleOf = {} }: 
                                 Página
                             </SortHead>
                             {STRATEGIES.map((s) => (
-                                <TableHead key={s} colSpan={4} className="border-l text-center">
+                                <TableHead key={s} colSpan={CATEGORIES.length} className="border-l text-center">
                                     {s === 'mobile' ? 'Mobile' : 'Desktop'}
                                 </TableHead>
                             ))}
@@ -172,7 +172,7 @@ export function ResultsTable({ urls, results, running, onOpen, sampleOf = {} }: 
                                         onSort={toggle}
                                         className={`text-center ${i === 0 ? 'border-l' : ''}`}
                                     >
-                                        <span title={CATEGORY_LABEL[c]}>{CATEGORY_SHORT[c]}</span>
+                                        <span title={c === 'agentic-browsing' ? AGENTIC_NOTE : CATEGORY_LABEL[c]}>{CATEGORY_SHORT[c]}</span>
                                     </SortHead>
                                 )),
                             )}
@@ -217,7 +217,7 @@ export function ResultsTable({ urls, results, running, onOpen, sampleOf = {} }: 
                         {!rows.length && (
                             <TableRow>
                                 <TableCell
-                                    colSpan={9}
+                                    colSpan={1 + STRATEGIES.length * CATEGORIES.length}
                                     className="py-8 text-center text-muted-foreground"
                                 >
                                     Sin resultados.

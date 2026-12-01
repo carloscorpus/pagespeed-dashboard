@@ -1,6 +1,6 @@
 import type { PageResult } from '@/hooks/use-analysis';
 import { pagePath, scoreRating } from './format';
-import { CATEGORIES, type CategoryId, type Strategy } from './types';
+import { SCORED_CATEGORIES, type CategoryId, type Strategy } from './types';
 
 export type DeviceMode = Strategy | 'both';
 export const devicesOf = (m: DeviceMode): Strategy[] => (m === 'both' ? ['mobile', 'desktop'] : [m]);
@@ -15,9 +15,9 @@ export function avgScore(urls: string[], results: Results, s: Strategy, cat: Cat
   return { avg: v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null, n: v.length };
 }
 
-/** Puntaje general = promedio de los promedios de las 4 categorías. */
+/** Puntaje general = promedio de los promedios de las 4 categorías de Lighthouse (sin Agentes IA, que es experimental). */
 export function overallScore(urls: string[], results: Results, s: Strategy): number | null {
-  const a = CATEGORIES.map((c) => avgScore(urls, results, s, c).avg).filter((x): x is number => x != null);
+  const a = SCORED_CATEGORIES.map((c) => avgScore(urls, results, s, c).avg).filter((x): x is number => x != null);
   return a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
 }
 

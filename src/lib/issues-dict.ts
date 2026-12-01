@@ -177,6 +177,33 @@ export const ISSUES: Record<string, IssueMeta> = {
   'third-party-cookies': { n: 'Cookies de terceros', f: 'Elimina o reemplaza los scripts de terceros que usan cookies de terceros.' },
   'image-size-responsive': { n: 'Imágenes con resolución incorrecta', f: 'Sirve imágenes con la resolución adecuada al tamaño mostrado (srcset).' },
   'valid-source-maps': { n: 'Source maps inválidos', f: 'Genera source maps válidos en el build o no los publiques en producción.' },
+
+  // ── Agentes IA (Agentic Browsing, experimental: no afecta al ranking de Google) ──
+  // llms.txt y ARD son archivos del sitio: se corrigen una sola vez y arreglan todas las páginas.
+  'llms-txt': {
+    n: 'llms.txt no sigue las recomendaciones',
+    f: 'Archivo único del sitio: publica /llms.txt en la raíz, en Markdown, con un H1 ("# Nombre del sitio"), un resumen breve y enlaces ([Título](URL)) a las páginas clave. Si no quieres llms.txt, que /llms.txt responda 404 (no 5xx ni una página HTML con 200): así el audit queda como no aplicable. En WordPress, sírvelo como archivo estático o con una regla de rewrite, no desde una plantilla con el header del tema.',
+  },
+  'ard-schema': {
+    n: 'Manifiesto ARD inválido',
+    f: 'Archivo único del sitio: sirve un JSON válido según la especificación ARD (agenticresourcediscovery.org/spec) en /.well-known/ard.json, o enlázalo con <link rel="ard" href="…">. No uses solo las ubicaciones antiguas (/.well-known/ai-catalog.json, rel="ai-catalog"). Si no publicas ARD, quita el enlace o la señal en robots.txt para que el audit quede como no aplicable.',
+  },
+  'agent-accessibility-tree': {
+    n: 'Árbol de accesibilidad mal formado para agentes',
+    f: 'Los agentes de IA navegan por el árbol de accesibilidad: da nombre accesible a botones, enlaces, campos y selects (texto, aria-label o <label>), usa roles y atributos ARIA válidos, ids únicos y un <title> en la página. Corrige cada regla listada en el componente o plantilla que genera el elemento.',
+  },
+  'webmcp-schema-validity': {
+    n: 'Esquemas WebMCP inválidos',
+    f: 'En los formularios con WebMCP, añade toolname y tooldescription en el <form> y un name (y una descripción o title) en cada campo, para que los agentes entiendan la herramienta y sus parámetros.',
+  },
+  'agentic-cls': {
+    n: 'Estabilidad visual (CLS) insuficiente para agentes',
+    f: 'Es el mismo CLS de Rendimiento (debe ser ≤ 0.1): un diseño que se mueve hace que el agente haga clic en el elemento equivocado. Corrígelo con los problemas de CLS de la pestaña Rendimiento (dimensiones en imágenes/iframes, espacio reservado para contenido dinámico, fuentes con font-display y métricas ajustadas).',
+  },
+  'webmcp-form-coverage': {
+    n: 'Formularios sin anotaciones WebMCP (aviso)',
+    f: 'Opcional: añade los atributos toolname y tooldescription a los formularios listados para que los agentes de IA los usen de forma fiable (developer.chrome.com/docs/ai/webmcp). Es informativo y no cuenta en el resultado.',
+  },
 };
 
 /**
