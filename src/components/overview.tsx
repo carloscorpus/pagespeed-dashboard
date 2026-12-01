@@ -8,7 +8,7 @@ import type { PageResult } from '@/hooks/use-analysis';
 import {
   avgScore, devicesOf, distribution, overallScore, pageScores, type DeviceMode,
 } from '@/lib/aggregate';
-import { CATEGORY_LABEL, scoreRating, type Rating } from '@/lib/format';
+import { AGENTIC_NOTE, CATEGORY_LABEL, scoreRating, type Rating } from '@/lib/format';
 import { CATEGORIES, type CategoryId, type Strategy } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -40,9 +40,9 @@ function ScoreRing({ score, label }: { score: number | null; label: string }) {
   );
 }
 
-function ScoreTile({ title, scores, hero }: { title: string; scores: { label: string; value: number | null }[]; hero?: boolean }) {
+function ScoreTile({ title, scores, hero, hint }: { title: string; scores: { label: string; value: number | null }[]; hero?: boolean; hint?: string }) {
   return (
-    <div className={cn('rounded-xl border bg-card p-4 shadow-sm', hero && 'bg-muted/40')}>
+    <div className={cn('rounded-xl border bg-card p-4 shadow-sm', hero && 'bg-muted/40')} title={hint}>
       <h3 className="mb-3 text-sm font-medium">{title}</h3>
       <div className="flex justify-around gap-2">
         {scores.map((s) => <ScoreRing key={s.label} score={s.value} label={s.label} />)}
@@ -143,14 +143,16 @@ export function Overview({ urls, results, mode, onOpen }: Props) {
   return (
     <div className="space-y-6">
       {/* KPI: puntajes promedio */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <ScoreTile
           hero title="General"
           scores={devices.map((s) => ({ label: DEVICE_LABEL[s], value: overallScore(urls, results, s) }))}
         />
         {CATEGORIES.map((c) => (
           <ScoreTile
-            key={c} title={CATEGORY_LABEL[c]}
+            key={c}
+            title={c === 'agentic-browsing' ? `${CATEGORY_LABEL[c]} (% aprobado)` : CATEGORY_LABEL[c]}
+            hint={c === 'agentic-browsing' ? AGENTIC_NOTE : undefined}
             scores={devices.map((s) => ({ label: DEVICE_LABEL[s], value: avgScore(urls, results, s, c).avg }))}
           />
         ))}

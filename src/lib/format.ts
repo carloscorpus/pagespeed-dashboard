@@ -1,4 +1,4 @@
-import type { CategoryId } from './types';
+import type { CategoryId, PsiSummary } from './types';
 
 export type Rating = 'good' | 'avg' | 'poor';
 
@@ -7,13 +7,26 @@ export const CATEGORY_LABEL: Record<CategoryId, string> = {
   accessibility: 'Accesibilidad',
   'best-practices': 'Prácticas recomendadas',
   seo: 'SEO',
+  'agentic-browsing': 'Agentes IA',
 };
 export const CATEGORY_SHORT: Record<CategoryId, string> = {
   performance: 'Rend.',
   accessibility: 'Accesib.',
   'best-practices': 'Práct.',
   seo: 'SEO',
+  'agentic-browsing': 'IA',
 };
+
+export const AGENTIC_NOTE =
+  'Agentes IA ("Agentic Browsing" en PageSpeed) es experimental: revisa si un agente de IA puede leer y usar la página (llms.txt, ARD, WebMCP, árbol de accesibilidad). Google lo muestra como aprobados/total, no es un puntaje 0–100 y no afecta al ranking ni entra en el puntaje general.';
+
+/** Texto del puntaje de una categoría: "4/6" en Agentes IA (como PageSpeed), el número en las demás. */
+export function scoreText(s: Pick<PsiSummary, 'scores' | 'agentic'> | null | undefined, c: CategoryId): string | null {
+  if (!s) return null;
+  if (c === 'agentic-browsing') return s.agentic?.total ? `${s.agentic.passed}/${s.agentic.total}` : null;
+  const v = s.scores[c];
+  return v == null ? null : String(v);
+}
 
 /** Colores de Lighthouse: verde ≥ 90, naranja 50–89, rojo < 50. */
 export const scoreRating = (s: number): Rating => (s >= 90 ? 'good' : s >= 50 ? 'avg' : 'poor');

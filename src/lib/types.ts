@@ -1,7 +1,19 @@
 export type Strategy = 'mobile' | 'desktop';
-export type CategoryId = 'performance' | 'accessibility' | 'best-practices' | 'seo';
+export type CategoryId = 'performance' | 'accessibility' | 'best-practices' | 'seo' | 'agentic-browsing';
 
-export const CATEGORIES: CategoryId[] = ['performance', 'accessibility', 'best-practices', 'seo'];
+export const CATEGORIES: CategoryId[] = ['performance', 'accessibility', 'best-practices', 'seo', 'agentic-browsing'];
+
+/** Categorías con puntaje 0–100 de Lighthouse: las que entran en el puntaje general. */
+export const SCORED_CATEGORIES: CategoryId[] = ['performance', 'accessibility', 'best-practices', 'seo'];
+
+/**
+ * "Agentic Browsing" (Lighthouse 13.3+): experimental y sin puntaje 0–100; Google muestra aprobados/total.
+ * En `scores` se guarda passed/total × 100 para poder ordenar, colorear y graficar.
+ */
+export interface AgenticFraction {
+  passed: number;
+  total: number;
+}
 
 export interface Resource {
   name: string;
@@ -44,6 +56,8 @@ export interface PsiSummary {
   };
   ttfb: number | null;
   lcpEl: LcpElement | null;
+  /** Aprobados/total de Agentes IA. Ausente en análisis guardados antes de añadir la categoría. */
+  agentic?: AgenticFraction | null;
   issues: Issue[];
 }
 

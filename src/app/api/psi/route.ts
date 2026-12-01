@@ -32,7 +32,8 @@ export async function GET(req: NextRequest) {
   api.searchParams.set('strategy', strategy);
   api.searchParams.set('key', key);
   api.searchParams.set('locale', 'es');
-  CATEGORIES.forEach((c) => api.searchParams.append('category', c));
+  // La API acepta los ids clásicos en minúsculas; la categoría nueva se manda con su enum exacto.
+  CATEGORIES.forEach((c) => api.searchParams.append('category', c === 'agentic-browsing' ? 'AGENTIC_BROWSING' : c));
 
   try {
     const res = await fetch(api, { signal: AbortSignal.timeout((maxDuration - 3) * 1000) });

@@ -1,7 +1,8 @@
 import { cn } from '@/lib/utils';
 import { RATING_CLASS, scoreRating } from '@/lib/format';
 
-export function ScoreBadge({ score, className }: { score: number | null | undefined; className?: string }) {
+/** `label` reemplaza el número mostrado (p. ej. "4/6" en Agentes IA); el color sigue saliendo de `score`. */
+export function ScoreBadge({ score, label, className }: { score: number | null | undefined; label?: string | null; className?: string }) {
   if (score == null) return <span className={cn('text-muted-foreground', className)}>—</span>;
   return (
     <span
@@ -11,7 +12,7 @@ export function ScoreBadge({ score, className }: { score: number | null | undefi
         className,
       )}
     >
-      {score}
+      {label ?? score}
     </span>
   );
 }
